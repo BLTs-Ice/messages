@@ -1,8 +1,16 @@
 # Messages
 
-<img src="docs/screenshot.png" width="270" alt="SMS thread with a delivery indicator and message composer">
-
 A Qt 6 SMS client for Linux phones. Browse conversations, search by contact name, send and retry messages and check delivery reports. The composer estimates the number of SMS parts for GSM and Unicode text.
+
+<img src="docs/inbox.png" alt="Conversations with unread counts and delivery status" width="265"> <img src="docs/screenshot.png" alt="SMS conversation with Alice Bennett and a delivery indicator" width="265">
+
+The examples use the [demo address book](https://github.com/BLTs-Ice/contacts/blob/main/tools/demo.vcf) and [fictional conversations](tools/demo-store).
+
+### SMS notification
+
+<img src="docs/sms-banner.png" alt="An SMS from Ben Carter in the Omarchy A banner" width="400">
+
+The Omarchy A banner is rendered with a simulated incoming message.
 
 ## How it connects
 
@@ -25,12 +33,19 @@ cmake --install build
 
 ## Try sample data
 
-The demo uses a temporary directory. Run it in a separate session with no active telephony agent.
+Use a temporary home and an isolated session bus for demos. The examples use the +1 country code. No SIM or running modem is required.
 
 ```sh
-dir="$(mktemp -d)"
-tools/demo-store "$dir/demo.sqlite"
-MESSAGES_STORE="$dir/demo.sqlite" dbus-run-session -- ./build/messages
+(
+  dir="$(mktemp -d)"
+  export HOME="$dir" XDG_DATA_HOME="$dir/data" XDG_CONFIG_HOME="$dir/config" XDG_STATE_HOME="$dir/state"
+  export PHONE_COUNTRY_CODE=1 CONTACTS_DIR="$dir/people"
+  mkdir -p "$CONTACTS_DIR"
+  # Optionally import the sample names from a sibling Contacts checkout.
+  if [ -x ../contacts/build/contacts ]; then ../contacts/build/contacts import ../contacts/tools/demo.vcf; fi
+  tools/demo-store "$dir/demo.sqlite"
+  MESSAGES_STORE="$dir/demo.sqlite" dbus-run-session -- ./build/messages
+)
 ```
 
 ## Language and appearance
@@ -38,6 +53,8 @@ MESSAGES_STORE="$dir/demo.sqlite" dbus-run-session -- ./build/messages
 [English](src/i18n/en.json) and [Turkish](src/i18n/tr.json) are embedded in the app. The language follows `~/.config/omarchy/language`. English is the fallback. For a new language, add the translated JSON next to these files and register it in [resources.qrc](src/resources.qrc). Preserve placeholders and plural categories. Run the catalog tests before submitting a change.
 
 All three apps honor `PHONE_COUNTRY_CODE`. A Turkish system locale or the value `90` enables Turkish national number formatting. In other regions national numbers pass through as dialled. An explicit international prefix is preserved. Use the same setting for the agent and all three apps.
+
+Omarchy A packages can set `-DOMARCHY_ICON_SETS=ON` when configuring CMake with the system prefix. This installs theme templates in the Papercraft and Arcade sets. The Original set uses the standard hicolor SVG. For an existing per-user installation, use the [theme icon helper](https://github.com/BLTs-Ice/phone/blob/main/tools/theme-icons) from Phone.
 
 The [icon template](share/messages.svg.tpl) follows the Omarchy palette. A package can place it at `$OMARCHY_PATH/icons/papercraft/messages.svg.tpl` and in the corresponding Arcade directory. Per-user overrides live in `~/.config/omarchy/icons/<set>/`. Omarchy leaves an existing user SVG in place. Keep a backup of the stock [SVG](share/messages.svg) when converting a local installation. Reinstalling Messages preserves an existing theme link.
 
